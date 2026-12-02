@@ -1,0 +1,13 @@
+services:
+  dashboard:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3030:3030"
+    volumes:
+      - usage_data:/app/data
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  usage_data:
