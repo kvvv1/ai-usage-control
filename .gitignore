@@ -1,0 +1,11 @@
+node_modules/
+.env
+*.db
+*.db-shm
+*.db-wal
+*.log
+.env.*
+!.env.example
+data/
+auth.json
+.credentials.json

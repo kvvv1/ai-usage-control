@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI Usage Control · Codexy</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/dashboard.css">
+  <script src="/assets/dashboard.js" type="module"></script>
+</head>
+<body>
+<main>
+  <header><div class="logo"><span class="accent">◈ CODEXY</span> / AI USAGE CONTROL</div></header>
+  <h1>Consumo das contas</h1>
+  <div class="connection-row">
+    <label class="visually-hidden" for="token">Token de administrador</label>
+    <input id="token" type="password" placeholder="Token de administrador" autocomplete="off">
+    <button id="connect" class="primary">Conectar</button>
+    <button id="disconnect" hidden>Desconectar</button>
+    <span id="connection" class="muted" role="status">Conecte para visualizar as contas.</span>
+  </div>
+  <div id="dashboard" hidden>
+    <section class="stats" aria-label="Resumo">
+      <div class="stat"><small class="muted">Contas cadastradas</small><strong id="total">–</strong></div>
+      <div class="stat"><small class="muted">Disponíveis</small><strong id="available">–</strong></div>
+      <div class="stat"><small class="muted">Críticas / esgotadas</small><strong id="critical">–</strong></div>
+      <div class="stat"><small class="muted">Custo mensal cadastrado</small><strong id="cost">–</strong></div>
+    </section>
+    <div class="title"><h2>Minhas contas</h2><button id="refresh">Atualizar</button></div>
+    <div class="grid" id="cards"></div>
+    <section class="panel">
+      <h2>Adicionar conta</h2>
+      <form id="form">
+        <select name="provider" aria-label="Provedor"><option value="claude">Claude Code</option><option value="codex">Codex</option><option value="openrouter">OpenRouter</option></select>
+        <input name="email" type="email" placeholder="E-mail" aria-label="E-mail da conta" maxlength="254" required>
+        <input name="label" placeholder="Apelido" aria-label="Apelido" maxlength="80">
+        <input name="plan" placeholder="Plano" aria-label="Plano" maxlength="80">
+        <input name="monthly_brl" type="number" min="0" max="100000" step=".01" placeholder="Custo em R$" aria-label="Custo mensal em reais">
+        <button class="primary">Adicionar</button>
+      </form>
+      <p id="message" class="muted" role="status"></p>
+      <div id="issued-key" hidden>
+        <p>Salve esta chave no perfil local da conta. Ao gerar uma nova, a anterior para de funcionar.</p>
+        <div class="actions">
+          <input id="collector-key" type="password" aria-label="Chave do coletor" readonly>
+          <button id="show-key">Mostrar</button><button id="copy-key">Copiar</button><button id="hide-key">Fechar</button>
+        </div>
+      </div>
+    </section>
+    <section class="panel" id="history-panel">
+      <h2>Histórico e projeção</h2>
+      <label for="history-account">Conta</label>
+      <select id="history-account"></select>
+      <p id="history-message" class="muted" role="status"></p>
+      <div id="projection"></div>
+      <div class="table-wrap" id="history-table"></div>
+    </section>
+    <section class="panel">
+      <div class="title"><h2>WhatsApp</h2><button id="notification-test" disabled>Enviar teste</button></div>
+      <p id="notification-status" class="muted" role="status"></p>
+      <div class="table-wrap" id="notification-table"></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
