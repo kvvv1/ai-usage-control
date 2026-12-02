@@ -1,8 +1,66 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Usage Control · Codexy</title><style>
-:root{font:15px system-ui,sans-serif;color:#e5ebfa;background:#090e18;color-scheme:dark}*{box-sizing:border-box}body{margin:0}main{max-width:1240px;margin:auto;padding:28px}header,.title,.head,.meta,.label{display:flex;justify-content:space-between;align-items:center;gap:15px}header{margin-bottom:40px}.logo{font-weight:850;font-size:20px}.accent{color:#8698ff}.muted{color:#92a2bf}h1{font-size:36px;letter-spacing:-1px;margin:8px 0}h2{font-size:20px}h3{margin:5px 0}small{font-size:12px}button,input,select{font:inherit;color:inherit;border:1px solid #324059;border-radius:9px;background:#161e31;padding:11px}button{cursor:pointer}button:hover{border-color:#8799ee}.primary{background:#5068ed}.stats,.grid{display:grid;gap:16px}.stats{grid-template-columns:repeat(4,1fr);margin:28px 0 36px}.grid{grid-template-columns:repeat(2,1fr)}.stat,.card,.panel{background:linear-gradient(140deg,#172032,#101725);border:1px solid #28354b;border-radius:16px;padding:23px}.stat strong{display:block;font-size:30px;margin-top:10px}.card{min-width:0}.email{overflow-wrap:anywhere;color:#aebbd2}.pill{border-radius:20px;background:#293a55;color:#9ac5ff;padding:5px 9px;font-size:11px;font-weight:750}.pill.warn{background:#4d391e;color:#f4ca89}.pill.err{background:#4c292e;color:#ffa6ac}.group{margin-top:25px}.label{font-size:13px;margin-bottom:8px}.bar{height:9px;background:#2b354a;border-radius:12px;overflow:hidden}.fill{height:100%;background:#7395ff;border-radius:12px}.fill.warn{background:#f3b75e}.fill.err{background:#ff828a}.reset{margin-top:9px;font-size:12px;color:#92a2bf}.meta{border-top:1px solid #303a50;padding-top:15px;margin-top:24px;color:#93a5c2;font-size:11px;flex-wrap:wrap}.panel{margin-top:20px}form{display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr auto;gap:10px}form input,form select{min-width:0}.empty{border:1px dashed #35425a;padding:30px;border-radius:14px;color:#a5b4ce}.sub{font-size:11px;font-weight:800;color:#a3b0c9;letter-spacing:2px}#token{max-width:420px;width:100%}@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}form{grid-template-columns:1fr 1fr}}@media(max-width:550px){main{padding:18px}form{grid-template-columns:1fr}.stat{padding:15px}.stat strong{font-size:23px}h1{font-size:28px}header{display:block}}
-</style></head><body><main><header><div class="logo"><span class="accent">◈ CODEXY</span> / AI USAGE CONTROL</div><small class="sub">CENTRAL DE MONITORAMENTO</small></header><div class="sub">VISÃO GERAL</div><h1>Suas IAs. Um único painel.</h1><p class="muted">Disponibilidade de 5 horas e semanal, horários de renovação e custos.</p><section class="stats"><div class="stat"><small class="muted">Contas cadastradas</small><strong id="total">0</strong></div><div class="stat"><small class="muted">Disponíveis</small><strong id="available">0</strong></div><div class="stat"><small class="muted">Críticas / esgotadas</small><strong id="critical">0</strong></div><div class="stat"><small class="muted">Custo mensal</small><strong id="cost">R$ 0</strong></div></section><div class="title"><h2>Minhas contas</h2><button id="refresh">↻ Atualizar</button></div><div class="grid" id="cards"><div class="empty">Conecte com o token de administrador para visualizar as contas.</div></div><section class="panel"><h2>Adicionar conta</h2><p class="muted">Identifique por e-mail. Não informe senhas ou credenciais.</p><form id="form"><select name="provider"><option value="claude">Claude</option><option value="codex">Codex</option><option value="openrouter">OpenRouter</option></select><input name="email" type="email" placeholder="E-mail da conta" required><input name="label" placeholder="Apelido"><input name="plan" placeholder="Plano"><button class="primary">+ Adicionar</button></form><p id="message" class="muted"></p></section><section class="panel"><h2>Conexão segura</h2><p class="muted">O token é mantido apenas na memória desta aba. Use HTTPS e controle de acesso na VPS.</p><input id="token" type="password" placeholder="ADMIN_TOKEN" autocomplete="off"> <button id="connect">Conectar</button><p id="connection" class="muted">Não conectado</p></section></main><script>
-let token='',accounts=[];const $=id=>document.getElementById(id);function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function remaining(v){return v===null||v===undefined?null:Math.max(0,100-v)}function kind(a){if(!a.at||a.status!=='ok')return 'unknown';const v=[a.session_used,a.weekly_used].filter(x=>x!==null);if(v.some(x=>x>=100))return 'err';if(v.some(x=>x>=80))return 'warn';return 'ok'}function reset(date){if(!date)return 'Não informado';const n=new Date(date).getTime()-Date.now();if(!Number.isFinite(n))return 'Inválido';if(n<=0)return 'Renovação prevista';const h=Math.floor(n/3600000);return h>=24?Math.floor(h/24)+'d '+h%24+'h':h+'h '+Math.floor((n%3600000)/60000)+'min'}
-function bar(text,v,date){const n=remaining(v),k=n===null?'':n<=0?'err':n<=20?'warn':'';return '<div class="group"><div class="label"><span>'+text+'</span><strong>'+(n===null?'Aguardando coleta':n.toFixed(1)+'% disponível')+'</strong></div><div class="bar"><div class="fill '+k+'" style="width:'+(n??0)+'%"></div></div><div class="reset">Renova em: '+reset(date)+'</div></div>'}
-function render(){ $('total').textContent=accounts.length;$('available').textContent=accounts.filter(a=>kind(a)==='ok').length;$('critical').textContent=accounts.filter(a=>['warn','err'].includes(kind(a))).length;$('cost').textContent=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(accounts.reduce((n,a)=>n+a.monthly_brl,0));$('cards').innerHTML=accounts.length?accounts.map(a=>{let k=kind(a),tag=k==='err'?'ESGOTADA':k==='warn'?'ATENÇÃO':k==='ok'?'DISPONÍVEL':'SEM LEITURA';return '<article class="card"><div class="head"><div><small class="sub">'+esc(a.provider)+' · '+esc(a.plan||'Plano não informado')+'</small><h3>'+esc(a.label||a.email)+'</h3><div class="email">'+esc(a.email)+'</div></div><span class="pill '+k+'">'+tag+'</span></div>'+bar('Janela de 5 horas',a.session_used,a.session_reset)+bar('Limite semanal',a.weekly_used,a.weekly_reset)+'<div class="meta"><span>Fonte: '+esc(a.source||'Não conectada')+'</span><span>Atualizado: '+(a.at?new Date(a.at).toLocaleString('pt-BR'):'Nunca')+'</span></div></article>'}).join(''):'<div class="empty">Nenhuma conta cadastrada.</div>'}
-async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{authorization:'Bearer '+token,'content-type':'application/json'}});if(!r.ok)throw Error('HTTP '+r.status);return r.status===204?null:r.json()}async function refresh(){if(!token)return;try{accounts=await api('/api/accounts');render();$('connection').textContent='Conectado · '+new Date().toLocaleTimeString('pt-BR')}catch(e){$('connection').textContent='Erro: '+e.message}}$('connect').onclick=()=>{token=$('token').value;$('token').value='';refresh()};$('refresh').onclick=refresh;$('form').onsubmit=async e=>{e.preventDefault();let x=Object.fromEntries(new FormData(e.target));x.monthly_brl=0;try{await api('/api/accounts',{method:'POST',body:JSON.stringify(x)});e.target.reset();$('message').textContent='Conta adicionada';refresh()}catch(err){$('message').textContent=err.message}};setInterval(()=>token?refresh():render(),60000);render();
-</script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI Usage Control · Codexy</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/dashboard.css">
+  <script src="/assets/dashboard.js" type="module"></script>
+</head>
+<body>
+<main>
+  <header><div class="logo"><span class="accent">◈ CODEXY</span> / AI USAGE CONTROL</div></header>
+  <h1>Consumo das contas</h1>
+  <div class="connection-row">
+    <label class="visually-hidden" for="token">Token de administrador</label>
+    <input id="token" type="password" placeholder="Token de administrador" autocomplete="off">
+    <button id="connect" class="primary">Conectar</button>
+    <button id="disconnect" hidden>Desconectar</button>
+    <span id="connection" class="muted" role="status">Conecte para visualizar as contas.</span>
+  </div>
+  <div id="dashboard" hidden>
+    <section class="stats" aria-label="Resumo">
+      <div class="stat"><small class="muted">Contas cadastradas</small><strong id="total">–</strong></div>
+      <div class="stat"><small class="muted">Disponíveis</small><strong id="available">–</strong></div>
+      <div class="stat"><small class="muted">Críticas / esgotadas</small><strong id="critical">–</strong></div>
+      <div class="stat"><small class="muted">Custo mensal cadastrado</small><strong id="cost">–</strong></div>
+    </section>
+    <div class="title"><h2>Minhas contas</h2><button id="refresh">Atualizar</button></div>
+    <div class="grid" id="cards"></div>
+    <section class="panel">
+      <h2>Adicionar conta</h2>
+      <form id="form">
+        <select name="provider" aria-label="Provedor"><option value="claude">Claude Code</option><option value="codex">Codex</option><option value="openrouter">OpenRouter</option></select>
+        <input name="email" type="email" placeholder="E-mail" aria-label="E-mail da conta" maxlength="254" required>
+        <input name="label" placeholder="Apelido" aria-label="Apelido" maxlength="80">
+        <input name="plan" placeholder="Plano" aria-label="Plano" maxlength="80">
+        <input name="monthly_brl" type="number" min="0" max="100000" step=".01" placeholder="Custo em R$" aria-label="Custo mensal em reais">
+        <button class="primary">Adicionar</button>
+      </form>
+      <p id="message" class="muted" role="status"></p>
+      <div id="issued-key" hidden>
+        <p>Salve esta chave no perfil local da conta. Ao gerar uma nova, a anterior para de funcionar.</p>
+        <div class="actions">
+          <input id="collector-key" type="password" aria-label="Chave do coletor" readonly>
+          <button id="show-key">Mostrar</button><button id="copy-key">Copiar</button><button id="hide-key">Fechar</button>
+        </div>
+      </div>
+    </section>
+    <section class="panel" id="history-panel">
+      <h2>Histórico e projeção</h2>
+      <label for="history-account">Conta</label>
+      <select id="history-account"></select>
+      <p id="history-message" class="muted" role="status"></p>
+      <div id="projection"></div>
+      <div class="table-wrap" id="history-table"></div>
+    </section>
+    <section class="panel">
+      <div class="title"><h2>WhatsApp</h2><button id="notification-test" disabled>Enviar teste</button></div>
+      <p id="notification-status" class="muted" role="status"></p>
+      <div class="table-wrap" id="notification-table"></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

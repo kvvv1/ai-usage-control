@@ -4,3 +4,8 @@ node_modules/
 *.db-shm
 *.db-wal
 *.log
+.env.*
+!.env.example
+data/
+auth.json
+.credentials.json

@@ -1,7 +1,7 @@
 FROM node:22-bookworm-slim
 WORKDIR /app
 COPY package*.json ./
-RUN npm install --omit=dev
+RUN npm ci --omit=dev
 COPY public ./public
 COPY src ./src
 RUN mkdir -p /app/data && chown -R node:node /app
